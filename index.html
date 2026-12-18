@@ -4,11 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dinosaur Hunter</title>
+<title>Dinosaur Hunter FPS</title>
 
 <style>
 * { box-sizing: border-box; }
-
 body {
     margin: 0;
     background: #101820;
@@ -16,93 +15,95 @@ body {
     font-family: Arial, sans-serif;
     text-align: center;
 }
-
-h1 {
-    margin: 12px 0;
-    color: #a8e6a3;
-}
-
+h2 { color: #a8e6a3; margin: 8px; }
 #menu {
     display: flex;
     justify-content: center;
+    gap: 10px;
     flex-wrap: wrap;
-    gap: 12px;
-    margin: 12px;
+    padding: 8px;
 }
-
 select, button {
-    padding: 10px 16px;
-    border: none;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 7px;
     font-size: 15px;
 }
-
 button {
-    background: #4caf50;
+    background: #399d55;
     color: white;
     cursor: pointer;
 }
+button:hover { background: #287b40; }
 
-button:hover { background: #388e3c; }
-
-#gameArea {
+#game {
     position: relative;
-    width: min(960px, 98vw);
+    width: min(100%, 1100px);
+    height: 620px;
     margin: auto;
+    overflow: hidden;
+    background: #111;
 }
-
 canvas {
-    width: 100%;
     display: block;
-    border: 3px solid #91b89a;
-    border-radius: 8px;
-    cursor: crosshair;
+    width: 100%;
+    height: 100%;
 }
-
 #hud {
-    width: min(960px, 98vw);
-    margin: 10px auto;
     display: flex;
     justify-content: space-around;
     flex-wrap: wrap;
     gap: 10px;
+    padding: 10px;
     font-size: 16px;
 }
-
-#message {
-    font-size: 20px;
-    color: #ffdf7e;
-    min-height: 28px;
-    margin: 8px;
+#crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
 }
-
-#gameOver {
-    display: none;
+#crosshair:before, #crosshair:after {
+    content: "";
+    position: absolute;
+    background: white;
+    box-shadow: 0 0 3px black;
+}
+#crosshair:before {
+    width: 2px; height: 22px; left: 10px;
+}
+#crosshair:after {
+    width: 22px; height: 2px; top: 10px;
+}
+#message {
+    min-height: 26px;
+    color: #ffdf7e;
+    padding: 5px;
+}
+#overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,.88);
-    z-index: 5;
-    align-items: center;
-    justify-content: center;
+    background: rgba(0,0,0,.76);
+    display: flex;
     flex-direction: column;
-    border-radius: 8px;
+    justify-content: center;
+    align-items: center;
+    z-index: 3;
+    padding: 20px;
 }
-
-#gameOver h2 {
-    color: #ff7474;
-    font-size: 42px;
-}
-
-#gameOver p {
-    font-size: 19px;
-    line-height: 1.8;
-}
+#overlay h1 { color: #a8e6a3; }
+#overlay p { line-height: 1.8; }
+#overlay button { font-size: 18px; padding: 13px 25px; }
+#gameOver { display: none; }
 </style>
 </head>
 
 <body>
 
-<h1>🦖 DINOSAUR HUNTER</h1>
+<h2>🦖 DINOSAUR HUNTER FPS</h2>
 
 <div id="menu">
     <select id="mapChoice">
@@ -118,443 +119,411 @@ canvas {
         <option value="hard">어려움</option>
     </select>
 
-    <button onclick="startGame()">게임 시작</button>
+    <button id="startButton">게임 시작</button>
 </div>
 
 <div id="hud">
-    <span>❤️ 체력: <b id="health">100</b></span>
-    <span>⭐ 점수: <b id="score">0</b></span>
-    <span>🔋 탄약: <b id="ammo">8</b>/8</span>
-    <span>🎯 명중률: <b id="accuracy">0%</b></span>
-    <span>⏱ 생존 시간: <b id="time">0초</b></span>
+    <span>❤️ 체력 <b id="health">100</b></span>
+    <span>⭐ 점수 <b id="score">0</b></span>
+    <span>🔋 탄약 <b id="ammo">8</b>/8</span>
+    <span>🎯 명중률 <b id="accuracy">0%</b></span>
+    <span>⏱ 시간 <b id="time">0초</b></span>
 </div>
 
-<div id="message">게임 시작 버튼을 눌러 주세요!</div>
+<div id="message">게임 시작을 눌러 주세요.</div>
 
-<div id="gameArea">
-    <canvas id="game" width="960" height="540"></canvas>
-
-    <div id="gameOver">
-        <h2>GAME OVER</h2>
-        <p id="finalResult"></p>
-        <button onclick="startGame()">다시 시작하기</button>
+<div id="game">
+    <div id="overlay">
+        <h1>DINOSAUR HUNTER</h1>
+        <p>
+            마우스를 움직여 주변을 둘러보세요.<br>
+            WASD로 이동하고 마우스 클릭으로 발사하세요.<br>
+            R 키로 재장전할 수 있습니다.
+        </p>
+        <button id="playButton">게임 시작하기</button>
     </div>
+
+    <div id="gameOver" style="
+        position:absolute; inset:0; z-index:4;
+        background:rgba(0,0,0,.88);
+        display:none; flex-direction:column;
+        justify-content:center; align-items:center;">
+        <h1 style="color:#ff7777;font-size:42px;">GAME OVER</h1>
+        <p id="result" style="line-height:2;"></p>
+        <button id="againButton">다시 시작</button>
+    </div>
+
+    <div id="crosshair"></div>
 </div>
 
-<script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
 
-const W = canvas.width;
-const H = canvas.height;
+<script type="module">
+import * as THREE from "three";
 
-let dinos = [];
-let score = 0;
-let health = 100;
-let ammo = 8;
-let shots = 0;
-let hits = 0;
-let gameRunning = false;
-let startTime = 0;
-let lastSpawn = 0;
-let lastFrame = 0;
-let reloadUntil = 0;
-let mouse = {x: W/2, y: H/2};
-let currentMap = "grass";
-let currentDifficulty = "normal";
-let animationId = null;
+// -------------------- 기본 설정 --------------------
 
-const species = [
-    {
-        name: "브라키오사우루스",
-        type: "herb",
-        points: 10,
-        speed: 24,
-        color: "#9bcf8b",
-        kind: "brachio"
-    },
-    {
-        name: "스테고사우루스",
-        type: "herb",
-        points: 15,
-        speed: 43,
-        color: "#d5a66e",
-        kind: "stego"
-    },
-    {
-        name: "트리케라톱스",
-        type: "herb",
-        points: 20,
-        speed: 48,
-        color: "#83b9a1",
-        kind: "triceratops"
-    },
-    {
-        name: "티라노사우루스",
-        type: "carn",
-        points: 35,
-        speed: 82,
-        color: "#d58a62",
-        kind: "trex"
-    },
-    {
-        name: "벨로시랩터",
-        type: "carn",
-        points: 40,
-        speed: 110,
-        color: "#b2b36d",
-        kind: "raptor"
-    }
-];
+const game = document.getElementById("game");
 
-// SVG 이미지 생성: 이모지가 아닌 공룡 그림
-function makeDinoImage(s) {
-    let extra = "";
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#9bd5e8");
+scene.fog = new THREE.Fog("#9bd5e8", 30, 100);
 
-    if (s.kind === "brachio") {
-        extra = `
-        <path d="M170 105 Q190 65 195 12 Q205 -5 224 10
-                 Q240 25 217 37 Q211 75 220 105"
-              fill="${s.color}" stroke="#385c42" stroke-width="5"/>
-        <circle cx="222" cy="20" r="3" fill="#222"/>
-        <path d="M60 115 Q15 100 8 70" fill="none"
-              stroke="${s.color}" stroke-width="20" stroke-linecap="round"/>`;
-    }
+const camera = new THREE.PerspectiveCamera(
+    75, game.clientWidth / game.clientHeight, 0.1, 200
+);
+camera.position.set(0, 1.7, 0);
 
-    if (s.kind === "stego") {
-        extra = `
-        <path d="M60 78 L68 35 L85 73 L100 25 L116 73
-                 L133 30 L148 77 L165 42 L180 88"
-              fill="#dfb86b" stroke="#87613e" stroke-width="4"/>
-        <path d="M60 110 L20 95" stroke="${s.color}"
-              stroke-width="15" stroke-linecap="round"/>`;
-    }
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(game.clientWidth, game.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+game.appendChild(renderer.domElement);
 
-    if (s.kind === "triceratops") {
-        extra = `
-        <path d="M173 55 Q205 20 232 60 L215 105
-                 Q190 120 172 95" fill="#a9c8a1"
-              stroke="#42654c" stroke-width="5"/>
-        <path d="M204 55 L218 22 L223 58
-                 M181 55 L165 29 L174 68"
-              fill="#fff2cf" stroke="#806a43" stroke-width="5"/>
-        <path d="M230 76 L252 85 L230 92"
-              fill="#fff2cf" stroke="#806a43" stroke-width="3"/>`;
-    }
+// 조명
+scene.add(new THREE.HemisphereLight(0xffffff, 0x65734c, 2));
 
-    if (s.kind === "trex") {
-        extra = `
-        <path d="M165 65 Q190 25 238 53 L255 80
-                 Q225 104 190 91 L170 105"
-              fill="${s.color}" stroke="#684536" stroke-width="5"/>
-        <path d="M225 85 L235 99 L244 84"
-              fill="#fff0d5" stroke="#684536" stroke-width="3"/>
-        <path d="M160 110 L190 128" stroke="#684536"
-              stroke-width="9" stroke-linecap="round"/>`;
-    }
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-15, 25, 10);
+sun.castShadow = true;
+scene.add(sun);
 
-    if (s.kind === "raptor") {
-        extra = `
-        <path d="M65 100 Q15 70 8 35" fill="none"
-              stroke="${s.color}" stroke-width="13"
-              stroke-linecap="round"/>
-        <path d="M155 105 L165 145 L200 148
-                 M115 110 L100 145 L125 150"
-              fill="none" stroke="#806447" stroke-width="11"
-              stroke-linecap="round"/>
-        <path d="M228 72 L253 82 L230 90"
-              fill="#f4e6c5" stroke="#684536" stroke-width="3"/>`;
-    }
+// -------------------- 플레이어 --------------------
 
-    const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg"
-         width="300" height="190" viewBox="0 0 300 190">
+let yaw = 0;
+let pitch = 0;
 
-      <defs>
-        <linearGradient id="body" x1="0" y1="0" x2="0.3" y2="1">
-          <stop offset="0%" stop-color="#e4efb2"/>
-          <stop offset="45%" stop-color="${s.color}"/>
-          <stop offset="100%" stop-color="#526d4c"/>
-        </linearGradient>
-      </defs>
+const keys = {};
+let locked = false;
+let running = false;
 
-      <ellipse cx="135" cy="166" rx="110" ry="13"
-               fill="#263b2a" opacity=".25"/>
+const player = {
+    health: 100,
+    score: 0,
+    ammo: 8,
+    shots: 0,
+    hits: 0,
+    startTime: 0,
+    reload: false
+};
 
-      <path d="M75 100 Q90 65 150 75 Q190 65 200 105
-               Q200 140 150 145 L95 140 Q60 130 75 100"
-            fill="url(#body)" stroke="#385c42" stroke-width="5"/>
+const clock = new THREE.Clock();
+const raycaster = new THREE.Raycaster();
+const center = new THREE.Vector2(0, 0);
 
-      <path d="M90 125 L85 155 L105 155 L115 130
-               M155 130 L160 155 L180 155 L180 125"
-            fill="${s.color}" stroke="#385c42" stroke-width="5"/>
-
-      ${extra}
-
-      <circle cx="235" cy="66" r="5" fill="white"/>
-      <circle cx="237" cy="66" r="2.5" fill="#17231a"/>
-
-      <path d="M205 96 Q225 105 242 94"
-            fill="none" stroke="#385c42" stroke-width="3"
-            stroke-linecap="round"/>
-
-      <ellipse cx="125" cy="100" rx="37" ry="10"
-               fill="white" opacity=".13"/>
-    </svg>`;
-
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," +
-              encodeURIComponent(svg);
-    return img;
+function updateCamera() {
+    camera.rotation.order = "YXZ";
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
 }
 
-const images = {};
-species.forEach(s => {
-    images[s.kind] = makeDinoImage(s);
+function lockMouse() {
+    renderer.domElement.requestPointerLock();
+}
+
+document.addEventListener("pointerlockchange", () => {
+    locked = document.pointerLockElement === renderer.domElement;
+
+    if (!locked && running) {
+        document.getElementById("message").textContent =
+            "시야 조작이 일시 정지되었습니다. 화면을 클릭해 다시 시작하세요.";
+    }
 });
 
-const maps = {
+document.addEventListener("mousemove", e => {
+    if (!locked || !running) return;
+
+    yaw -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+
+    pitch = Math.max(-1.35, Math.min(1.35, pitch));
+
+    updateCamera();
+});
+
+// -------------------- 맵 --------------------
+
+let mapObjects = [];
+
+const mapSettings = {
     grass: {
-        sky: "#9dd9ed",
-        ground: "#76a95c",
-        distant: "#66965c"
+        sky: 0x9bd5e8,
+        ground: 0x669c4c,
+        fog: 0x9bd5e8,
+        tree: 0x39804b
     },
     desert: {
-        sky: "#f1c78f",
-        ground: "#d6ad68",
-        distant: "#bd8951"
+        sky: 0xf0c58e,
+        ground: 0xd5ad69,
+        fog: 0xf0c58e,
+        tree: 0x92703c
     },
     jungle: {
-        sky: "#83b6a0",
-        ground: "#386b42",
-        distant: "#285b3b"
+        sky: 0x82bba0,
+        ground: 0x315e39,
+        fog: 0x82bba0,
+        tree: 0x245333
     },
     snow: {
-        sky: "#b8d9eb",
-        ground: "#e3edf2",
-        distant: "#a6c2d2"
+        sky: 0xc5e2f1,
+        ground: 0xe5eef3,
+        fog: 0xc5e2f1,
+        tree: 0x6b8c99
     }
 };
 
-const difficultySettings = {
-    easy: {spawn: 2400, speed: 0.7, carn: 0.15},
-    normal: {spawn: 1700, speed: 1, carn: 0.3},
-    hard: {spawn: 1100, speed: 1.35, carn: 0.5}
-};
+function clearMap() {
+    mapObjects.forEach(obj => scene.remove(obj));
+    mapObjects = [];
+}
 
-function updateHUD() {
-    document.getElementById("health").textContent =
-        Math.max(0, Math.floor(health));
-    document.getElementById("score").textContent = score;
-    document.getElementById("ammo").textContent = ammo;
-    document.getElementById("accuracy").textContent =
-        shots ? Math.round(hits / shots * 100) + "%" : "0%";
+function addMapObject(obj) {
+    scene.add(obj);
+    mapObjects.push(obj);
+}
 
-    document.getElementById("time").textContent =
-        Math.floor((Date.now() - startTime) / 1000) + "초";
+function createMap() {
+    clearMap();
+
+    const setting = mapSettings[
+        document.getElementById("mapChoice").value
+    ];
+
+    scene.background = new THREE.Color(setting.sky);
+    scene.fog = new THREE.Fog(setting.fog, 30, 100);
+
+    const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 200),
+        new THREE.MeshStandardMaterial({ color: setting.ground })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0;
+    ground.receiveShadow = true;
+    addMapObject(ground);
+
+    // 주변 나무와 장식
+    for (let i = 0; i < 45; i++) {
+        const x = (Math.random() - 0.5) * 100;
+        const z = (Math.random() - 0.5) * 100;
+
+        if (Math.abs(x) < 5 && Math.abs(z) < 5) continue;
+
+        const group = new THREE.Group();
+
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(.3, .5, 3, 7),
+            new THREE.MeshStandardMaterial({ color: 0x765238 })
+        );
+        trunk.position.y = 1.5;
+        group.add(trunk);
+
+        const leaves = new THREE.Mesh(
+            new THREE.SphereGeometry(2, 9, 8),
+            new THREE.MeshStandardMaterial({ color: setting.tree })
+        );
+        leaves.position.y = 3.5;
+        group.add(leaves);
+
+        group.position.set(x, 0, z);
+        addMapObject(group);
+    }
+}
+
+// -------------------- 공룡 3D 모델 --------------------
+
+const species = [
+    { name:"브라키오사우루스", type:"herb", points:10,
+      color:0x9bcf8b, speed:1.5, size:1.5, neck:2.3, plates:false },
+    { name:"스테고사우루스", type:"herb", points:15,
+      color:0xd5a66e, speed:2, size:1.2, neck:0.3, plates:true },
+    { name:"트리케라톱스", type:"herb", points:20,
+      color:0x83b9a1, speed:2.2, size:1.25, neck:0.4, horns:true },
+    { name:"티라노사우루스", type:"carn", points:35,
+      color:0xd58a62, speed:4.2, size:1.4, neck:0.8 },
+    { name:"벨로시랩터", type:"carn", points:40,
+      color:0xb2b36d, speed:5.3, size:0.9, neck:0.5 }
+];
+
+const dinosaurs = [];
+
+function sphere(parent, x, y, z, sx, sy, sz, color) {
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 16, 12),
+        new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.85
+        })
+    );
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+}
+
+function createDino(spec) {
+    const group = new THREE.Group();
+    const c = spec.color;
+
+    // 몸통
+    sphere(group, 0, 1.2, 0, 1.05, .75, .55, c);
+
+    // 배
+    sphere(group, 0, .95, -.05, .8, .38, .53, 0xe4d7a7);
+
+    // 목과 머리
+    sphere(group, 0, 1.75 + spec.neck * .4, .42,
+           .38, .65 + spec.neck * .4, .38, c);
+
+    sphere(group, 0, 2.05 + spec.neck, .58,
+           .5, .42, .48, c);
+
+    // 눈
+    sphere(group, -.25, 2.12 + spec.neck, .91,
+           .09, .09, .05, 0xffffff);
+    sphere(group, -.25, 2.12 + spec.neck, .955,
+           .045, .045, .025, 0x17231a);
+    sphere(group, .25, 2.12 + spec.neck, .91,
+           .09, .09, .05, 0xffffff);
+    sphere(group, .25, 2.12 + spec.neck, .955,
+           .045, .045, .025, 0x17231a);
+
+    // 꼬리
+    const tail = new THREE.Mesh(
+        new THREE.ConeGeometry(.35, 1.7, 8),
+        new THREE.MeshStandardMaterial({ color: c })
+    );
+    tail.rotation.x = Math.PI / 2;
+    tail.rotation.z = Math.PI;
+    tail.position.set(0, 1.25, -1.15);
+    group.add(tail);
+
+    // 다리
+    for (const x of [-.62, .62]) {
+        for (const z of [-.35, .35]) {
+            const leg = sphere(
+                group, x, .48, z, .22, .52, .23, c
+            );
+        }
+    }
+
+    // 등판
+    if (spec.plates) {
+        for (let i = 0; i < 5; i++) {
+            const plate = new THREE.Mesh(
+                new THREE.ConeGeometry(.35, .75, 4),
+                new THREE.MeshStandardMaterial({ color: 0xe4b76c })
+            );
+            plate.position.set(0, 2, -.65 + i * .32);
+            group.add(plate);
+        }
+    }
+
+    // 트리케라톱스 뿔
+    if (spec.horns) {
+        for (const x of [-.25, .25]) {
+            const horn = new THREE.Mesh(
+                new THREE.ConeGeometry(.11, .7, 8),
+                new THREE.MeshStandardMaterial({ color: 0xffedc8 })
+            );
+            horn.position.set(x, 2.55, .75);
+            horn.rotation.x = -.7;
+            group.add(horn);
+        }
+    }
+
+    group.scale.setScalar(spec.size);
+
+    // 중심점은 발 근처가 아니라 몸통 중심에 맞춤
+    group.userData.species = spec;
+    return group;
 }
 
 function spawnDino() {
-    const setting = difficultySettings[currentDifficulty];
+    const difficulty = document.getElementById("difficulty").value;
 
-    let available = species.filter(s =>
-        s.type === "herb" || Math.random() < setting.carn
+    const carnChance = {
+        easy: .15,
+        normal: .32,
+        hard: .5
+    }[difficulty];
+
+    const candidates = species.filter(s =>
+        s.type === "herb" || Math.random() < carnChance
     );
 
-    const s = available[Math.floor(Math.random() * available.length)];
+    const spec = candidates[
+        Math.floor(Math.random() * candidates.length)
+    ];
 
-    const direction = Math.random() < 0.5 ? -1 : 1;
+    const dino = createDino(spec);
 
-    dinos.push({
-        species: s,
-        x: direction === 1 ? -100 : W + 100,
-        y: 300 + Math.random() * 100,
-        direction,
-        size: 0.65 + Math.random() * 0.2,
-        alive: true,
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 24 + Math.random() * 15;
+
+    dino.position.set(
+        camera.position.x + Math.cos(angle) * distance,
+        0,
+        camera.position.z + Math.sin(angle) * distance
+    );
+
+    dino.lookAt(camera.position.x, 0, camera.position.z);
+
+    scene.add(dino);
+
+    dinosaurs.push({
+        mesh: dino,
+        spec,
         age: 0
     });
 }
 
-function drawBackground() {
-    const m = maps[currentMap];
-
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, m.sky);
-    sky.addColorStop(1, "#d5d5b0");
-
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
-
-    // 먼 산
-    ctx.fillStyle = m.distant;
-    ctx.beginPath();
-    ctx.moveTo(0, 280);
-    ctx.lineTo(150, 180);
-    ctx.lineTo(290, 275);
-    ctx.lineTo(470, 175);
-    ctx.lineTo(650, 280);
-    ctx.lineTo(810, 190);
-    ctx.lineTo(960, 270);
-    ctx.lineTo(960, 540);
-    ctx.lineTo(0, 540);
-    ctx.fill();
-
-    // 지면
-    ctx.fillStyle = m.ground;
-    ctx.beginPath();
-    ctx.moveTo(0, 290);
-    ctx.lineTo(W, 290);
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
-    ctx.fill();
-
-    // 원근감 있는 지면 선
-    ctx.strokeStyle = "rgba(255,255,255,.18)";
-    ctx.lineWidth = 2;
-
-    for (let i = 0; i < 8; i++) {
-        const y = 310 + i * i * 4;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
-        ctx.stroke();
-    }
-
-    // 맵별 배경 장식
-    for (let i = 0; i < 10; i++) {
-        const x = i * 110 + 20;
-        ctx.fillStyle = currentMap === "snow" ?
-            "#ffffff" : m.distant;
-        ctx.beginPath();
-        ctx.arc(x, 270, 18 + (i % 3) * 6, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    if (currentMap === "desert") {
-        ctx.fillStyle = "#f8df9e";
-        ctx.beginPath();
-        ctx.arc(820, 100, 40, 0, Math.PI * 2);
-        ctx.fill();
-    }
-}
-
-function drawCrosshair() {
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-
-    ctx.beginPath();
-    ctx.arc(mouse.x, mouse.y, 13, 0, Math.PI * 2);
-    ctx.moveTo(mouse.x - 23, mouse.y);
-    ctx.lineTo(mouse.x - 7, mouse.y);
-    ctx.moveTo(mouse.x + 7, mouse.y);
-    ctx.lineTo(mouse.x + 23, mouse.y);
-    ctx.moveTo(mouse.x, mouse.y - 23);
-    ctx.lineTo(mouse.x, mouse.y - 7);
-    ctx.moveTo(mouse.x, mouse.y + 7);
-    ctx.lineTo(mouse.x, mouse.y + 23);
-    ctx.stroke();
-}
-
-function drawBlaster() {
-    // 1인칭 시점의 에너지 발사 장치
-    ctx.save();
-    ctx.translate(W / 2, H);
-
-    ctx.fillStyle = "#263b4b";
-    ctx.beginPath();
-    ctx.moveTo(-85, 0);
-    ctx.lineTo(-60, -85);
-    ctx.lineTo(60, -85);
-    ctx.lineTo(85, 0);
-    ctx.fill();
-
-    ctx.fillStyle = "#7896a8";
-    ctx.fillRect(-42, -105, 84, 40);
-
-    ctx.fillStyle = "#6bd6ec";
-    ctx.fillRect(-13, -100, 26, 15);
-
-    ctx.restore();
-}
-
-function drawDinos() {
-    dinos.forEach(d => {
-        if (!d.alive) return;
-
-        const depth = Math.max(0.5, (d.y - 250) / 170);
-        const scale = d.size * depth;
-
-        const img = images[d.species.kind];
-
-        if (!img.complete || !img.naturalWidth) return;
-
-        const width = 230 * scale;
-        const height = 145 * scale;
-
-        ctx.save();
-
-        ctx.translate(d.x, d.y);
-        if (d.direction === 1) ctx.scale(-1, 1);
-
-        ctx.drawImage(
-            img,
-            -width / 2,
-            -height,
-            width,
-            height
-        );
-
-        ctx.restore();
-    });
-}
+// -------------------- 발사 --------------------
 
 function shoot() {
-    if (!gameRunning) return;
-
-    if (Date.now() < reloadUntil) {
-        document.getElementById("message").textContent =
-            "재장전 중입니다!";
+    if (!running || !locked || player.reload || player.ammo <= 0)
         return;
+
+    player.ammo--;
+    player.shots++;
+
+    raycaster.setFromCamera(center, camera);
+
+    const targets = dinosaurs.map(d => d.mesh);
+    const intersections = raycaster.intersectObjects(targets, true);
+
+    let hitDino = null;
+
+    if (intersections.length) {
+        let obj = intersections[0].object;
+
+        while (obj && !obj.userData.species) {
+            obj = obj.parent;
+        }
+
+        if (obj) hitDino = obj;
     }
 
-    if (ammo <= 0) {
-        document.getElementById("message").textContent =
-            "R 키를 눌러 재장전하세요!";
-        return;
-    }
+    if (hitDino) {
+        const index = dinosaurs.findIndex(d => d.mesh === hitDino);
 
-    ammo--;
-    shots++;
+        if (index >= 0) {
+            const d = dinosaurs[index];
+            player.score += d.spec.points;
+            player.hits++;
 
-    // 가까운 공룡부터 판정
-    const candidates = dinos
-        .filter(d => d.alive)
-        .map(d => {
-            const depth = Math.max(0.5, (d.y - 250) / 170);
-            const radius = 65 * d.size * depth;
-            const dx = mouse.x - d.x;
-            const dy = mouse.y - (d.y - 75 * d.size * depth);
+            scene.remove(d.mesh);
+            dinosaurs.splice(index, 1);
 
-            return {
-                d,
-                distance: Math.sqrt(dx*dx + dy*dy),
-                radius
-            };
-        })
-        .filter(o => o.distance < o.radius)
-        .sort((a,b) => a.distance - b.distance);
-
-    if (candidates.length > 0) {
-        const target = candidates[0].d;
-        target.alive = false;
-
-        hits++;
-        score += target.species.points;
-
-        document.getElementById("message").textContent =
-            target.species.name + " 명중! +" +
-            target.species.points + "점";
+            document.getElementById("message").textContent =
+                d.spec.name + " 명중! +" + d.spec.points + "점";
+        }
     } else {
         document.getElementById("message").textContent =
             "빗나갔습니다!";
@@ -563,155 +532,227 @@ function shoot() {
     updateHUD();
 }
 
+renderer.domElement.addEventListener("mousedown", e => {
+    if (e.button === 0) shoot();
+});
+
+// -------------------- 재장전 --------------------
+
 function reload() {
-    if (!gameRunning || ammo === 8 ||
-        Date.now() < reloadUntil) return;
+    if (!running || player.reload || player.ammo === 8) return;
 
-    reloadUntil = Date.now() + 1300;
-
-    document.getElementById("message").textContent =
-        "재장전 중...";
+    player.reload = true;
+    document.getElementById("message").textContent = "재장전 중...";
 
     setTimeout(() => {
-        if (!gameRunning) return;
-        ammo = 8;
-        reloadUntil = 0;
+        if (!running) return;
+        player.ammo = 8;
+        player.reload = false;
         updateHUD();
-        document.getElementById("message").textContent =
-            "재장전 완료!";
-    }, 1300);
+        document.getElementById("message").textContent = "재장전 완료!";
+    }, 1400);
 }
 
-function endGame() {
-    gameRunning = false;
+document.addEventListener("keydown", e => {
+    keys[e.code] = true;
 
-    if (animationId) cancelAnimationFrame(animationId);
+    if (e.code === "KeyR") reload();
+});
 
-    const seconds = Math.floor((Date.now() - startTime) / 1000);
-    const accuracy = shots ?
-        Math.round(hits / shots * 100) : 0;
+document.addEventListener("keyup", e => {
+    keys[e.code] = false;
+});
 
-    document.getElementById("finalResult").innerHTML =
-        `최종 점수: <b>${score}점</b><br>
+// -------------------- 플레이어 이동 --------------------
+
+function movePlayer(delta) {
+    const speed = 9 * delta;
+    const direction = new THREE.Vector3();
+
+    if (keys["KeyW"]) direction.z -= 1;
+    if (keys["KeyS"]) direction.z += 1;
+    if (keys["KeyA"]) direction.x -= 1;
+    if (keys["KeyD"]) direction.x += 1;
+
+    if (direction.length() > 0) {
+        direction.normalize();
+        direction.applyAxisAngle(
+            new THREE.Vector3(0, 1, 0), yaw
+        );
+
+        camera.position.x += direction.x * speed;
+        camera.position.z += direction.z * speed;
+    }
+}
+
+// -------------------- 게임 진행 --------------------
+
+let spawnTimer = 0;
+
+function updateDinos(delta) {
+    const difficulty = document.getElementById("difficulty").value;
+
+    const multiplier = {
+        easy: .7,
+        normal: 1,
+        hard: 1.4
+    }[difficulty];
+
+    for (let i = dinosaurs.length - 1; i >= 0; i--) {
+        const d = dinosaurs[i];
+        const mesh = d.mesh;
+
+        const dx = camera.position.x - mesh.position.x;
+        const dz = camera.position.z - mesh.position.z;
+        const distance = Math.sqrt(dx*dx + dz*dz);
+
+        if (d.spec.type === "carn") {
+            mesh.lookAt(camera.position.x, 0, camera.position.z);
+
+            if (distance > 2.2) {
+                mesh.position.x += dx / distance *
+                    d.spec.speed * multiplier * delta;
+                mesh.position.z += dz / distance *
+                    d.spec.speed * multiplier * delta;
+            } else {
+                player.health -= 23 * delta * multiplier;
+            }
+        } else {
+            // 초식 공룡은 주변을 돌아다님
+            d.age += delta;
+            mesh.position.x += Math.sin(d.age * 1.2) *
+                d.spec.speed * .25 * delta;
+            mesh.position.z += Math.cos(d.age * .8) *
+                d.spec.speed * .25 * delta;
+        }
+    }
+}
+
+function updateHUD() {
+    document.getElementById("health").textContent =
+        Math.max(0, Math.floor(player.health));
+
+    document.getElementById("score").textContent = player.score;
+    document.getElementById("ammo").textContent = player.ammo;
+
+    document.getElementById("accuracy").textContent =
+        player.shots ?
+        Math.round(player.hits / player.shots * 100) + "%" : "0%";
+
+    document.getElementById("time").textContent =
+        Math.floor((Date.now() - player.startTime) / 1000) + "초";
+}
+
+function gameOver() {
+    running = false;
+    document.exitPointerLock();
+
+    const seconds = Math.floor(
+        (Date.now() - player.startTime) / 1000
+    );
+
+    const accuracy = player.shots ?
+        Math.round(player.hits / player.shots * 100) : 0;
+
+    document.getElementById("result").innerHTML =
+        `최종 점수: ${player.score}점<br>
          명중률: ${accuracy}%<br>
          생존 시간: ${seconds}초<br>
-         명중 횟수: ${hits}회`;
+         명중 횟수: ${player.hits}회`;
 
     document.getElementById("gameOver").style.display = "flex";
-    document.getElementById("message").textContent =
-        "체력이 모두 소진되었습니다.";
 }
 
-function update(delta, now) {
-    const setting = difficultySettings[currentDifficulty];
+function animate() {
+    requestAnimationFrame(animate);
 
-    if (now - lastSpawn > setting.spawn) {
-        spawnDino();
-        lastSpawn = now;
-    }
+    const delta = Math.min(clock.getDelta(), .05);
 
-    dinos.forEach(d => {
-        if (!d.alive) return;
+    if (running && locked) {
+        movePlayer(delta);
 
-        d.age += delta;
+        spawnTimer += delta;
 
-        const speed = d.species.speed * setting.speed;
+        const spawnInterval = {
+            easy: 3.2,
+            normal: 2.3,
+            hard: 1.6
+        }[document.getElementById("difficulty").value];
 
-        d.x += d.direction * speed * delta / 1000;
-
-        // 화면 바깥으로 나간 공룡은 반대 방향으로 이동
-        if (d.x < -150) d.direction = -1;
-        if (d.x > W + 150) d.direction = 1;
-
-        // 공룡이 가까워질수록 커짐
-        d.size += delta * 0.000025 * setting.speed;
-
-        // 육식 공룡이 가까워지면 체력 감소
-        if (d.species.type === "carn" && d.size > 1.12) {
-            health -= delta * 0.012 * setting.speed;
+        if (spawnTimer >= spawnInterval) {
+            spawnDino();
+            spawnTimer = 0;
         }
 
-        // 초식 공룡은 플레이어를 공격하지 않음
-        if (d.species.type === "herb" && d.size > 1.65) {
-            d.size = 0.9;
+        updateDinos(delta);
+
+        if (player.health <= 0) {
+            player.health = 0;
+            updateHUD();
+            gameOver();
         }
-    });
 
-    dinos = dinos.filter(d => d.alive || d.size < 3);
-
-    if (health <= 0) {
-        health = 0;
-        endGame();
+        updateHUD();
     }
+
+    renderer.render(scene, camera);
 }
 
-function render() {
-    drawBackground();
-    drawDinos();
-    drawBlaster();
-    drawCrosshair();
-}
+// -------------------- 게임 시작 --------------------
 
-function loop(now) {
-    if (!gameRunning) return;
+function resetGame() {
+    dinosaurs.forEach(d => scene.remove(d.mesh));
+    dinosaurs.length = 0;
 
-    const delta = Math.min(50, now - lastFrame);
-    lastFrame = now;
+    player.health = 100;
+    player.score = 0;
+    player.ammo = 8;
+    player.shots = 0;
+    player.hits = 0;
+    player.reload = false;
+    player.startTime = Date.now();
 
-    update(delta, now);
-    render();
-    updateHUD();
+    camera.position.set(0, 1.7, 0);
+    yaw = 0;
+    pitch = 0;
+    updateCamera();
 
-    if (gameRunning) {
-        animationId = requestAnimationFrame(loop);
-    }
-}
-
-function startGame() {
-    if (animationId) cancelAnimationFrame(animationId);
-
-    dinos = [];
-    score = 0;
-    health = 100;
-    ammo = 8;
-    shots = 0;
-    hits = 0;
-    reloadUntil = 0;
-
-    currentMap = document.getElementById("mapChoice").value;
-    currentDifficulty = document.getElementById("difficulty").value;
-
-    startTime = Date.now();
-    lastSpawn = 0;
-    lastFrame = performance.now();
-
-    gameRunning = true;
+    spawnTimer = 0;
+    clock.start();
 
     document.getElementById("gameOver").style.display = "none";
+    document.getElementById("overlay").style.display = "none";
     document.getElementById("message").textContent =
-        "공룡을 조준하고 클릭하세요! R 키: 재장전";
+        "마우스로 시야를 돌리고 공룡을 조준하세요!";
 
+    createMap();
     updateHUD();
-    render();
 
-    animationId = requestAnimationFrame(loop);
+    running = true;
+    lockMouse();
 }
 
-canvas.addEventListener("mousemove", e => {
-    const rect = canvas.getBoundingClientRect();
+document.getElementById("startButton").onclick = resetGame;
+document.getElementById("playButton").onclick = resetGame;
+document.getElementById("againButton").onclick = resetGame;
 
-    mouse.x = (e.clientX - rect.left) * W / rect.width;
-    mouse.y = (e.clientY - rect.top) * H / rect.height;
+game.addEventListener("click", () => {
+    if (running && !locked &&
+        document.getElementById("gameOver").style.display !== "flex") {
+        lockMouse();
+    }
 });
 
-canvas.addEventListener("click", shoot);
-
-window.addEventListener("keydown", e => {
-    if (e.key.toLowerCase() === "r") reload();
+window.addEventListener("resize", () => {
+    camera.aspect = game.clientWidth / game.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(game.clientWidth, game.clientHeight);
 });
 
-render();
+createMap();
+updateHUD();
+animate();
+
 </script>
-
 </body>
 </html>
