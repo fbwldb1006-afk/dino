@@ -9,15 +9,13 @@ st.set_page_config(
     layout="wide"
 )
 
-game_file = Path(__file__).parent / "index.html"
+html_path = Path(__file__).parent / "index.html"
 
-if not game_file.exists():
-    st.error("index.html 파일을 찾을 수 없습니다.")
-else:
-    html_code = game_file.read_text(encoding="utf-8")
-
+if html_path.exists():
     components.html(
-        html_code,
+        html_path.read_text(encoding="utf-8"),
         height=850,
         scrolling=False
     )
+else:
+    st.error("index.html 파일이 없습니다.")
