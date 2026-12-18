@@ -4,794 +4,714 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DINO HUNTER</title>
+<title>Dinosaur Hunter</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
-  margin: 0;
-  padding: 20px;
-  background: #101820;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-
-.game {
-  max-width: 1000px;
-  margin: auto;
-}
-
-header {
-  text-align: center;
-  margin-bottom: 18px;
+    margin: 0;
+    background: #101820;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
 }
 
 h1 {
-  color: #a8e063;
-  letter-spacing: 3px;
-  margin-bottom: 5px;
+    margin: 12px 0;
+    color: #a8e6a3;
 }
 
-header p {
-  color: #cbd5d1;
-}
-
-.menu, .status, footer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px;
-  background: #1d2b32;
-}
-
-.menu {
-  border-radius: 12px 12px 0 0;
+#menu {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px;
 }
 
 select, button {
-  padding: 10px 14px;
-  border: none;
-  border-radius: 7px;
-  font-size: 15px;
-}
-
-select {
-  background: #e8eee9;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
 }
 
 button {
-  background: #8bc34a;
-  color: #10200a;
-  font-weight: bold;
-  cursor: pointer;
+    background: #4caf50;
+    color: white;
+    cursor: pointer;
 }
 
-button:hover {
-  background: #b4e879;
-}
+button:hover { background: #388e3c; }
 
-.status {
-  background: #263a3c;
-  justify-content: space-around;
-}
-
-.status strong {
-  color: #b5ed71;
-  margin-left: 5px;
-}
-
-#message {
-  color: #ffe58a;
-  font-size: 14px;
-}
-
-.canvas-wrap {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  line-height: 0;
-  background: #263b32;
+#gameArea {
+    position: relative;
+    width: min(960px, 98vw);
+    margin: auto;
 }
 
 canvas {
-  width: 100%;
-  height: auto;
-  display: block;
-  cursor: none;
+    width: 100%;
+    display: block;
+    border: 3px solid #91b89a;
+    border-radius: 8px;
+    cursor: crosshair;
 }
 
-#reloadMessage {
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 25px;
-  font-weight: bold;
-  text-shadow: 2px 2px 5px black;
-  pointer-events: none;
+#hud {
+    width: min(960px, 98vw);
+    margin: 10px auto;
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 16px;
 }
 
-footer {
-  border-radius: 0 0 12px 12px;
-  color: #cbd5d1;
-  font-size: 13px;
+#message {
+    font-size: 20px;
+    color: #ffdf7e;
+    min-height: 28px;
+    margin: 8px;
 }
 
-@media(max-width:600px) {
-  body { padding: 8px; }
-  .status { font-size: 12px; }
-  footer { font-size: 11px; }
+#gameOver {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.88);
+    z-index: 5;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    border-radius: 8px;
+}
+
+#gameOver h2 {
+    color: #ff7474;
+    font-size: 42px;
+}
+
+#gameOver p {
+    font-size: 19px;
+    line-height: 1.8;
 }
 </style>
 </head>
 
 <body>
-<div class="game">
 
-<header>
-  <h1>🦖 DINO HUNTER</h1>
-  <p>공룡이 살아 숨 쉬는 세계를 탐험하자!</p>
-</header>
+<h1>🦖 DINOSAUR HUNTER</h1>
 
-<section class="menu">
-  <label for="field">필드</label>
-  <select id="field">
-    <option value="grassland">초원</option>
-    <option value="desert">사막</option>
-    <option value="jungle">열대우림</option>
-    <option value="snow">설원</option>
-  </select>
+<div id="menu">
+    <select id="mapChoice">
+        <option value="grass">초원</option>
+        <option value="desert">사막</option>
+        <option value="jungle">정글</option>
+        <option value="snow">설원</option>
+    </select>
 
-  <label for="difficulty">난이도</label>
-  <select id="difficulty">
-    <option value="easy">하</option>
-    <option value="normal" selected>중</option>
-    <option value="hard">상</option>
-  </select>
+    <select id="difficulty">
+        <option value="easy">쉬움</option>
+        <option value="normal" selected>보통</option>
+        <option value="hard">어려움</option>
+    </select>
 
-  <button id="start">게임 시작</button>
-</section>
-
-<section class="status">
-  <div>점수 <strong id="score">0</strong></div>
-  <div>명중 <strong id="hits">0</strong></div>
-  <div>탄약 <strong id="ammo">8 / 8</strong></div>
-  <div id="message">게임 시작을 눌러 주세요.</div>
-</section>
-
-<div class="canvas-wrap">
-  <canvas id="canvas" width="960" height="540"></canvas>
-  <div id="reloadMessage"></div>
+    <button onclick="startGame()">게임 시작</button>
 </div>
 
-<footer>
-  <span>마우스 이동: 조준</span>
-  <span>마우스 클릭: 발사</span>
-  <span>R: 재장전</span>
-</footer>
+<div id="hud">
+    <span>❤️ 체력: <b id="health">100</b></span>
+    <span>⭐ 점수: <b id="score">0</b></span>
+    <span>🔋 탄약: <b id="ammo">8</b>/8</span>
+    <span>🎯 명중률: <b id="accuracy">0%</b></span>
+    <span>⏱ 생존 시간: <b id="time">0초</b></span>
+</div>
 
+<div id="message">게임 시작 버튼을 눌러 주세요!</div>
+
+<div id="gameArea">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="gameOver">
+        <h2>GAME OVER</h2>
+        <p id="finalResult"></p>
+        <button onclick="startGame()">다시 시작하기</button>
+    </div>
 </div>
 
 <script>
-const canvas = document.getElementById("canvas");
+const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const scoreText = document.getElementById("score");
-const hitsText = document.getElementById("hits");
-const ammoText = document.getElementById("ammo");
-const message = document.getElementById("message");
-const reloadMessage = document.getElementById("reloadMessage");
+const W = canvas.width;
+const H = canvas.height;
 
-const WIDTH = canvas.width;
-const HEIGHT = canvas.height;
-
-let dinosaurs = [];
-let explorers = [];
-let particles = [];
-
+let dinos = [];
 let score = 0;
-let hits = 0;
+let health = 100;
 let ammo = 8;
-const maxAmmo = 8;
+let shots = 0;
+let hits = 0;
+let gameRunning = false;
+let startTime = 0;
+let lastSpawn = 0;
+let lastFrame = 0;
+let reloadUntil = 0;
+let mouse = {x: W/2, y: H/2};
+let currentMap = "grass";
+let currentDifficulty = "normal";
+let animationId = null;
 
-let playing = false;
-let reloading = false;
-let lastShot = 0;
-let spawnTimer = 0;
-let lastTime = 0;
-
-let mouse = {
-  x: WIDTH / 2,
-  y: HEIGHT / 2
-};
-
-const fields = {
-  grassland: {
-    sky: "#8bc9e8",
-    ground: "#6b9d45",
-    mountain: "#477c35",
-    name: "초원"
-  },
-  desert: {
-    sky: "#f5c77e",
-    ground: "#d9aa61",
-    mountain: "#b78342",
-    name: "사막"
-  },
-  jungle: {
-    sky: "#7bb7a1",
-    ground: "#376c45",
-    mountain: "#214c36",
-    name: "열대우림"
-  },
-  snow: {
-    sky: "#b9d7ed",
-    ground: "#e6f1f7",
-    mountain: "#a7c7d8",
-    name: "설원"
-  }
-};
-
-const difficulties = {
-  easy: {
-    spawn: 2.5,
-    speed: 0.75,
-    carnivoreChance: 0.15
-  },
-  normal: {
-    spawn: 1.8,
-    speed: 1,
-    carnivoreChance: 0.35
-  },
-  hard: {
-    spawn: 1.2,
-    speed: 1.35,
-    carnivoreChance: 0.6
-  }
-};
-
-const dinosaurTypes = [
-  {
-    name: "브라키오사우루스",
-    emoji: "🦕",
-    type: "herbivore",
-    speed: 35,
-    points: 10,
-    size: 58
-  },
-  {
-    name: "스테고사우루스",
-    emoji: "🦕",
-    type: "herbivore",
-    speed: 55,
-    points: 15,
-    size: 48
-  },
-  {
-    name: "트리케라톱스",
-    emoji: "🦏",
-    type: "herbivore",
-    speed: 65,
-    points: 20,
-    size: 48
-  },
-  {
-    name: "티라노사우루스",
-    emoji: "🦖",
-    type: "carnivore",
-    speed: 110,
-    points: 35,
-    size: 54
-  },
-  {
-    name: "벨로시랩터",
-    emoji: "🦎",
-    type: "carnivore",
-    speed: 145,
-    points: 40,
-    size: 42
-  }
+const species = [
+    {
+        name: "브라키오사우루스",
+        type: "herb",
+        points: 10,
+        speed: 24,
+        color: "#9bcf8b",
+        kind: "brachio"
+    },
+    {
+        name: "스테고사우루스",
+        type: "herb",
+        points: 15,
+        speed: 43,
+        color: "#d5a66e",
+        kind: "stego"
+    },
+    {
+        name: "트리케라톱스",
+        type: "herb",
+        points: 20,
+        speed: 48,
+        color: "#83b9a1",
+        kind: "triceratops"
+    },
+    {
+        name: "티라노사우루스",
+        type: "carn",
+        points: 35,
+        speed: 82,
+        color: "#d58a62",
+        kind: "trex"
+    },
+    {
+        name: "벨로시랩터",
+        type: "carn",
+        points: 40,
+        speed: 110,
+        color: "#b2b36d",
+        kind: "raptor"
+    }
 ];
 
-function settings() {
-  return difficulties[
-    document.getElementById("difficulty").value
-  ];
-}
+// SVG 이미지 생성: 이모지가 아닌 공룡 그림
+function makeDinoImage(s) {
+    let extra = "";
 
-function updateStatus() {
-  scoreText.textContent = score;
-  hitsText.textContent = hits;
-  ammoText.textContent = ammo + " / " + maxAmmo;
-}
-
-// 배경 그리기
-function drawBackground() {
-  const field = fields[
-    document.getElementById("field").value
-  ];
-
-  ctx.fillStyle = field.sky;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // 태양
-  ctx.fillStyle = "#fff0a0";
-  ctx.beginPath();
-  ctx.arc(820, 85, 42, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 산
-  ctx.fillStyle = field.mountain;
-  ctx.beginPath();
-  ctx.moveTo(0, 300);
-  ctx.lineTo(170, 150);
-  ctx.lineTo(330, 300);
-  ctx.lineTo(520, 170);
-  ctx.lineTo(730, 310);
-  ctx.lineTo(900, 190);
-  ctx.lineTo(WIDTH, 290);
-  ctx.lineTo(WIDTH, HEIGHT);
-  ctx.lineTo(0, HEIGHT);
-  ctx.fill();
-
-  // 땅
-  ctx.fillStyle = field.ground;
-  ctx.fillRect(0, 300, WIDTH, HEIGHT - 300);
-
-  const selected = document.getElementById("field").value;
-
-  if (selected === "desert") drawDesert();
-  if (selected === "jungle") drawJungle();
-  if (selected === "snow") drawSnow();
-  if (selected === "grassland") drawGrassland();
-
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.fillRect(15, 15, 160, 35);
-
-  ctx.fillStyle = "white";
-  ctx.font = "bold 18px Arial";
-  ctx.fillText(field.name, 28, 39);
-}
-
-function drawTree(x, y, scale, snowy = false) {
-  ctx.fillStyle = "#65452c";
-  ctx.fillRect(
-    x - 7 * scale,
-    y - 65 * scale,
-    14 * scale,
-    70 * scale
-  );
-
-  ctx.fillStyle = snowy ? "#f4fbff" : "#27623a";
-  ctx.beginPath();
-  ctx.arc(x, y - 75 * scale, 38 * scale, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawGrassland() {
-  ctx.fillStyle = "#3c7836";
-
-  for (let i = 0; i < 50; i++) {
-    const x = (i * 137) % WIDTH;
-    const y = 315 + (i * 47) % 210;
-    ctx.fillRect(x, y, 3, 9);
-  }
-
-  drawTree(120, 290, 0.8);
-  drawTree(750, 300, 0.7);
-}
-
-function drawDesert() {
-  ctx.fillStyle = "#b9874c";
-
-  for (let i = 0; i < 8; i++) {
-    const x = i * 145 + 30;
-
-    ctx.beginPath();
-    ctx.ellipse(
-      x, 390 + (i % 2) * 45,
-      60, 13, 0, 0, Math.PI * 2
-    );
-    ctx.fill();
-  }
-
-  drawCactus(150, 300);
-  drawCactus(760, 315);
-}
-
-function drawCactus(x, y) {
-  ctx.fillStyle = "#347b43";
-  ctx.fillRect(x, y - 65, 15, 75);
-  ctx.fillRect(x - 18, y - 40, 20, 10);
-  ctx.fillRect(x - 18, y - 40, 10, 25);
-  ctx.fillRect(x + 12, y - 55, 20, 10);
-  ctx.fillRect(x + 22, y - 55, 10, 25);
-}
-
-function drawJungle() {
-  drawTree(80, 310, 1.4);
-  drawTree(230, 300, 1.1);
-  drawTree(710, 300, 1.3);
-  drawTree(880, 305, 1.2);
-
-  ctx.fillStyle = "#205b38";
-
-  for (let i = 0; i < 20; i++) {
-    ctx.beginPath();
-    ctx.ellipse(
-      i * 53,
-      360 + (i % 3) * 35,
-      30, 9, 0.3, 0, Math.PI * 2
-    );
-    ctx.fill();
-  }
-}
-
-function drawSnow() {
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
-
-  for (let i = 0; i < 65; i++) {
-    const x = (i * 113) % WIDTH;
-    const y = (i * 61) % HEIGHT;
-
-    ctx.beginPath();
-    ctx.arc(x, y, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  drawTree(150, 300, 0.9, true);
-  drawTree(780, 300, 0.8, true);
-}
-
-// 공룡 생성
-function chooseDinosaur() {
-  const wantCarnivore =
-    Math.random() < settings().carnivoreChance;
-
-  const choices = dinosaurTypes.filter(dino =>
-    wantCarnivore
-      ? dino.type === "carnivore"
-      : dino.type === "herbivore"
-  );
-
-  return choices[
-    Math.floor(Math.random() * choices.length)
-  ];
-}
-
-function spawnDinosaur() {
-  const template = chooseDinosaur();
-  const direction = Math.random() < 0.5 ? 1 : -1;
-
-  dinosaurs.push({
-    ...template,
-    x: direction === 1 ? -60 : WIDTH + 60,
-    y: 330 + Math.random() * 155,
-    direction,
-    speed: template.speed * settings().speed,
-    wobble: Math.random() * Math.PI * 2,
-    scale: 0.75 + Math.random() * 0.35
-  });
-}
-
-// 탐험가 NPC
-function spawnExplorer() {
-  explorers.push({
-    x: Math.random() * (WIDTH - 100) + 50,
-    y: 470,
-    phase: Math.random() * 6
-  });
-}
-
-function drawDinosaurs(delta) {
-  dinosaurs.forEach(dino => {
-    dino.wobble += delta * 5;
-
-    const bob = Math.sin(dino.wobble) * 3;
-
-    ctx.save();
-    ctx.translate(dino.x, dino.y + bob);
-
-    if (dino.direction < 0) {
-      ctx.scale(-1, 1);
+    if (s.kind === "brachio") {
+        extra = `
+        <path d="M170 105 Q190 65 195 12 Q205 -5 224 10
+                 Q240 25 217 37 Q211 75 220 105"
+              fill="${s.color}" stroke="#385c42" stroke-width="5"/>
+        <circle cx="222" cy="20" r="3" fill="#222"/>
+        <path d="M60 115 Q15 100 8 70" fill="none"
+              stroke="${s.color}" stroke-width="20" stroke-linecap="round"/>`;
     }
 
-    ctx.font = (dino.size * dino.scale) + "px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(dino.emoji, 0, 0);
+    if (s.kind === "stego") {
+        extra = `
+        <path d="M60 78 L68 35 L85 73 L100 25 L116 73
+                 L133 30 L148 77 L165 42 L180 88"
+              fill="#dfb86b" stroke="#87613e" stroke-width="4"/>
+        <path d="M60 110 L20 95" stroke="${s.color}"
+              stroke-width="15" stroke-linecap="round"/>`;
+    }
+
+    if (s.kind === "triceratops") {
+        extra = `
+        <path d="M173 55 Q205 20 232 60 L215 105
+                 Q190 120 172 95" fill="#a9c8a1"
+              stroke="#42654c" stroke-width="5"/>
+        <path d="M204 55 L218 22 L223 58
+                 M181 55 L165 29 L174 68"
+              fill="#fff2cf" stroke="#806a43" stroke-width="5"/>
+        <path d="M230 76 L252 85 L230 92"
+              fill="#fff2cf" stroke="#806a43" stroke-width="3"/>`;
+    }
+
+    if (s.kind === "trex") {
+        extra = `
+        <path d="M165 65 Q190 25 238 53 L255 80
+                 Q225 104 190 91 L170 105"
+              fill="${s.color}" stroke="#684536" stroke-width="5"/>
+        <path d="M225 85 L235 99 L244 84"
+              fill="#fff0d5" stroke="#684536" stroke-width="3"/>
+        <path d="M160 110 L190 128" stroke="#684536"
+              stroke-width="9" stroke-linecap="round"/>`;
+    }
+
+    if (s.kind === "raptor") {
+        extra = `
+        <path d="M65 100 Q15 70 8 35" fill="none"
+              stroke="${s.color}" stroke-width="13"
+              stroke-linecap="round"/>
+        <path d="M155 105 L165 145 L200 148
+                 M115 110 L100 145 L125 150"
+              fill="none" stroke="#806447" stroke-width="11"
+              stroke-linecap="round"/>
+        <path d="M228 72 L253 82 L230 90"
+              fill="#f4e6c5" stroke="#684536" stroke-width="3"/>`;
+    }
+
+    const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="300" height="190" viewBox="0 0 300 190">
+
+      <defs>
+        <linearGradient id="body" x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0%" stop-color="#e4efb2"/>
+          <stop offset="45%" stop-color="${s.color}"/>
+          <stop offset="100%" stop-color="#526d4c"/>
+        </linearGradient>
+      </defs>
+
+      <ellipse cx="135" cy="166" rx="110" ry="13"
+               fill="#263b2a" opacity=".25"/>
+
+      <path d="M75 100 Q90 65 150 75 Q190 65 200 105
+               Q200 140 150 145 L95 140 Q60 130 75 100"
+            fill="url(#body)" stroke="#385c42" stroke-width="5"/>
+
+      <path d="M90 125 L85 155 L105 155 L115 130
+               M155 130 L160 155 L180 155 L180 125"
+            fill="${s.color}" stroke="#385c42" stroke-width="5"/>
+
+      ${extra}
+
+      <circle cx="235" cy="66" r="5" fill="white"/>
+      <circle cx="237" cy="66" r="2.5" fill="#17231a"/>
+
+      <path d="M205 96 Q225 105 242 94"
+            fill="none" stroke="#385c42" stroke-width="3"
+            stroke-linecap="round"/>
+
+      <ellipse cx="125" cy="100" rx="37" ry="10"
+               fill="white" opacity=".13"/>
+    </svg>`;
+
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," +
+              encodeURIComponent(svg);
+    return img;
+}
+
+const images = {};
+species.forEach(s => {
+    images[s.kind] = makeDinoImage(s);
+});
+
+const maps = {
+    grass: {
+        sky: "#9dd9ed",
+        ground: "#76a95c",
+        distant: "#66965c"
+    },
+    desert: {
+        sky: "#f1c78f",
+        ground: "#d6ad68",
+        distant: "#bd8951"
+    },
+    jungle: {
+        sky: "#83b6a0",
+        ground: "#386b42",
+        distant: "#285b3b"
+    },
+    snow: {
+        sky: "#b8d9eb",
+        ground: "#e3edf2",
+        distant: "#a6c2d2"
+    }
+};
+
+const difficultySettings = {
+    easy: {spawn: 2400, speed: 0.7, carn: 0.15},
+    normal: {spawn: 1700, speed: 1, carn: 0.3},
+    hard: {spawn: 1100, speed: 1.35, carn: 0.5}
+};
+
+function updateHUD() {
+    document.getElementById("health").textContent =
+        Math.max(0, Math.floor(health));
+    document.getElementById("score").textContent = score;
+    document.getElementById("ammo").textContent = ammo;
+    document.getElementById("accuracy").textContent =
+        shots ? Math.round(hits / shots * 100) + "%" : "0%";
+
+    document.getElementById("time").textContent =
+        Math.floor((Date.now() - startTime) / 1000) + "초";
+}
+
+function spawnDino() {
+    const setting = difficultySettings[currentDifficulty];
+
+    let available = species.filter(s =>
+        s.type === "herb" || Math.random() < setting.carn
+    );
+
+    const s = available[Math.floor(Math.random() * available.length)];
+
+    const direction = Math.random() < 0.5 ? -1 : 1;
+
+    dinos.push({
+        species: s,
+        x: direction === 1 ? -100 : W + 100,
+        y: 300 + Math.random() * 100,
+        direction,
+        size: 0.65 + Math.random() * 0.2,
+        alive: true,
+        age: 0
+    });
+}
+
+function drawBackground() {
+    const m = maps[currentMap];
+
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, m.sky);
+    sky.addColorStop(1, "#d5d5b0");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // 먼 산
+    ctx.fillStyle = m.distant;
+    ctx.beginPath();
+    ctx.moveTo(0, 280);
+    ctx.lineTo(150, 180);
+    ctx.lineTo(290, 275);
+    ctx.lineTo(470, 175);
+    ctx.lineTo(650, 280);
+    ctx.lineTo(810, 190);
+    ctx.lineTo(960, 270);
+    ctx.lineTo(960, 540);
+    ctx.lineTo(0, 540);
+    ctx.fill();
+
+    // 지면
+    ctx.fillStyle = m.ground;
+    ctx.beginPath();
+    ctx.moveTo(0, 290);
+    ctx.lineTo(W, 290);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.fill();
+
+    // 원근감 있는 지면 선
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 8; i++) {
+        const y = 310 + i * i * 4;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+    }
+
+    // 맵별 배경 장식
+    for (let i = 0; i < 10; i++) {
+        const x = i * 110 + 20;
+        ctx.fillStyle = currentMap === "snow" ?
+            "#ffffff" : m.distant;
+        ctx.beginPath();
+        ctx.arc(x, 270, 18 + (i % 3) * 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (currentMap === "desert") {
+        ctx.fillStyle = "#f8df9e";
+        ctx.beginPath();
+        ctx.arc(820, 100, 40, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function drawCrosshair() {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 13, 0, Math.PI * 2);
+    ctx.moveTo(mouse.x - 23, mouse.y);
+    ctx.lineTo(mouse.x - 7, mouse.y);
+    ctx.moveTo(mouse.x + 7, mouse.y);
+    ctx.lineTo(mouse.x + 23, mouse.y);
+    ctx.moveTo(mouse.x, mouse.y - 23);
+    ctx.lineTo(mouse.x, mouse.y - 7);
+    ctx.moveTo(mouse.x, mouse.y + 7);
+    ctx.lineTo(mouse.x, mouse.y + 23);
+    ctx.stroke();
+}
+
+function drawBlaster() {
+    // 1인칭 시점의 에너지 발사 장치
+    ctx.save();
+    ctx.translate(W / 2, H);
+
+    ctx.fillStyle = "#263b4b";
+    ctx.beginPath();
+    ctx.moveTo(-85, 0);
+    ctx.lineTo(-60, -85);
+    ctx.lineTo(60, -85);
+    ctx.lineTo(85, 0);
+    ctx.fill();
+
+    ctx.fillStyle = "#7896a8";
+    ctx.fillRect(-42, -105, 84, 40);
+
+    ctx.fillStyle = "#6bd6ec";
+    ctx.fillRect(-13, -100, 26, 15);
 
     ctx.restore();
-
-    // 이름 표시
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.fillRect(dino.x - 65, dino.y - 48, 130, 20);
-
-    ctx.fillStyle = "white";
-    ctx.font = "12px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(dino.name, dino.x, dino.y - 34);
-  });
 }
 
-function drawExplorers(delta) {
-  explorers.forEach(person => {
-    person.phase += delta * 2;
+function drawDinos() {
+    dinos.forEach(d => {
+        if (!d.alive) return;
 
-    const bob = Math.sin(person.phase) * 2;
+        const depth = Math.max(0.5, (d.y - 250) / 170);
+        const scale = d.size * depth;
 
-    ctx.font = "30px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("🧑‍🚀", person.x, person.y + bob);
+        const img = images[d.species.kind];
 
-    ctx.fillStyle = "white";
-    ctx.font = "12px Arial";
-    ctx.fillText("탐험가", person.x, person.y + 18);
-  });
-}
+        if (!img.complete || !img.naturalWidth) return;
 
-// 명중 효과
-function createParticles(x, y, color = "#b5ed71") {
-  for (let i = 0; i < 9; i++) {
-    particles.push({
-      x,
-      y,
-      vx: (Math.random() - 0.5) * 180,
-      vy: (Math.random() - 0.5) * 180,
-      life: 1,
-      size: 2 + Math.random() * 4,
-      color
+        const width = 230 * scale;
+        const height = 145 * scale;
+
+        ctx.save();
+
+        ctx.translate(d.x, d.y);
+        if (d.direction === 1) ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            img,
+            -width / 2,
+            -height,
+            width,
+            height
+        );
+
+        ctx.restore();
     });
-  }
 }
 
-function updateParticles(delta) {
-  particles.forEach(p => {
-    p.x += p.vx * delta;
-    p.y += p.vy * delta;
-    p.life -= delta * 2;
-  });
-
-  particles = particles.filter(p => p.life > 0);
-}
-
-function drawParticles() {
-  particles.forEach(p => {
-    ctx.globalAlpha = p.life;
-    ctx.fillStyle = p.color;
-
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = 1;
-  });
-}
-
-// 공룡 이동
-function updateDinosaurs(delta) {
-  dinosaurs.forEach(dino => {
-    dino.x += dino.speed * dino.direction * delta;
-
-    if (dino.x > WIDTH + 80) {
-      dino.direction = -1;
-    }
-
-    if (dino.x < -80) {
-      dino.direction = 1;
-    }
-
-    dino.y += Math.sin(dino.wobble) * 8 * delta;
-    dino.y = Math.max(330, Math.min(490, dino.y));
-  });
-}
-
-function updateExplorers(delta) {
-  explorers.forEach(person => {
-    person.x += Math.sin(person.phase) * 10 * delta;
-  });
-}
-
-// 조준점
-function drawCrosshair() {
-  ctx.save();
-
-  ctx.strokeStyle = "white";
-  ctx.lineWidth = 2;
-
-  ctx.beginPath();
-  ctx.arc(mouse.x, mouse.y, 12, 0, Math.PI * 2);
-
-  ctx.moveTo(mouse.x - 20, mouse.y);
-  ctx.lineTo(mouse.x - 7, mouse.y);
-
-  ctx.moveTo(mouse.x + 7, mouse.y);
-  ctx.lineTo(mouse.x + 20, mouse.y);
-
-  ctx.moveTo(mouse.x, mouse.y - 20);
-  ctx.lineTo(mouse.x, mouse.y - 7);
-
-  ctx.moveTo(mouse.x, mouse.y + 7);
-  ctx.lineTo(mouse.x, mouse.y + 20);
-
-  ctx.stroke();
-  ctx.restore();
-}
-
-// 발사
 function shoot() {
-  if (!playing || reloading) return;
+    if (!gameRunning) return;
 
-  const now = Date.now();
-
-  if (now - lastShot < 250) return;
-
-  if (ammo <= 0) {
-    message.textContent =
-      "탄약이 없어요! R키를 눌러 재장전하세요.";
-    return;
-  }
-
-  lastShot = now;
-  ammo--;
-
-  let targetIndex = -1;
-  let closestDistance = Infinity;
-
-  dinosaurs.forEach((dino, index) => {
-    const dx = mouse.x - dino.x;
-    const dy = mouse.y - dino.y;
-
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const radius = dino.size * dino.scale * 0.65;
-
-    if (distance < radius && distance < closestDistance) {
-      closestDistance = distance;
-      targetIndex = index;
+    if (Date.now() < reloadUntil) {
+        document.getElementById("message").textContent =
+            "재장전 중입니다!";
+        return;
     }
-  });
 
-  if (targetIndex !== -1) {
-    const target = dinosaurs[targetIndex];
+    if (ammo <= 0) {
+        document.getElementById("message").textContent =
+            "R 키를 눌러 재장전하세요!";
+        return;
+    }
 
-    score += target.points;
-    hits++;
+    ammo--;
+    shots++;
 
-    createParticles(target.x, target.y);
+    // 가까운 공룡부터 판정
+    const candidates = dinos
+        .filter(d => d.alive)
+        .map(d => {
+            const depth = Math.max(0.5, (d.y - 250) / 170);
+            const radius = 65 * d.size * depth;
+            const dx = mouse.x - d.x;
+            const dy = mouse.y - (d.y - 75 * d.size * depth);
 
-    message.textContent =
-      target.name + " 명중! +" + target.points + "점";
+            return {
+                d,
+                distance: Math.sqrt(dx*dx + dy*dy),
+                radius
+            };
+        })
+        .filter(o => o.distance < o.radius)
+        .sort((a,b) => a.distance - b.distance);
 
-    dinosaurs.splice(targetIndex, 1);
-  } else {
-    message.textContent = "빗나갔어요!";
-    createParticles(mouse.x, mouse.y, "#ffffff");
-  }
+    if (candidates.length > 0) {
+        const target = candidates[0].d;
+        target.alive = false;
 
-  updateStatus();
+        hits++;
+        score += target.species.points;
 
-  if (ammo === 0) {
-    message.textContent =
-      "탄약이 떨어졌어요! R키로 재장전하세요.";
-  }
+        document.getElementById("message").textContent =
+            target.species.name + " 명중! +" +
+            target.species.points + "점";
+    } else {
+        document.getElementById("message").textContent =
+            "빗나갔습니다!";
+    }
+
+    updateHUD();
 }
 
-// 재장전
 function reload() {
-  if (!playing || reloading || ammo === maxAmmo) return;
+    if (!gameRunning || ammo === 8 ||
+        Date.now() < reloadUntil) return;
 
-  reloading = true;
-  reloadMessage.textContent = "재장전 중...";
-  message.textContent = "에너지탄을 충전하고 있어요.";
+    reloadUntil = Date.now() + 1300;
 
-  setTimeout(() => {
-    ammo = maxAmmo;
-    reloading = false;
-    reloadMessage.textContent = "";
-    message.textContent = "재장전 완료!";
-    updateStatus();
-  }, 1400);
+    document.getElementById("message").textContent =
+        "재장전 중...";
+
+    setTimeout(() => {
+        if (!gameRunning) return;
+        ammo = 8;
+        reloadUntil = 0;
+        updateHUD();
+        document.getElementById("message").textContent =
+            "재장전 완료!";
+    }, 1300);
 }
 
-// 게임 업데이트
-function update(delta) {
-  if (!playing) return;
+function endGame() {
+    gameRunning = false;
 
-  spawnTimer += delta;
+    if (animationId) cancelAnimationFrame(animationId);
 
-  if (spawnTimer >= settings().spawn) {
-    spawnDinosaur();
-    spawnTimer = 0;
-  }
+    const seconds = Math.floor((Date.now() - startTime) / 1000);
+    const accuracy = shots ?
+        Math.round(hits / shots * 100) : 0;
 
-  updateDinosaurs(delta);
-  updateExplorers(delta);
-  updateParticles(delta);
+    document.getElementById("finalResult").innerHTML =
+        `최종 점수: <b>${score}점</b><br>
+         명중률: ${accuracy}%<br>
+         생존 시간: ${seconds}초<br>
+         명중 횟수: ${hits}회`;
+
+    document.getElementById("gameOver").style.display = "flex";
+    document.getElementById("message").textContent =
+        "체력이 모두 소진되었습니다.";
 }
 
-// 화면 그리기
-function draw(delta) {
-  drawBackground();
-  drawExplorers(delta);
-  drawDinosaurs(delta);
-  drawParticles();
+function update(delta, now) {
+    const setting = difficultySettings[currentDifficulty];
 
-  if (playing) {
+    if (now - lastSpawn > setting.spawn) {
+        spawnDino();
+        lastSpawn = now;
+    }
+
+    dinos.forEach(d => {
+        if (!d.alive) return;
+
+        d.age += delta;
+
+        const speed = d.species.speed * setting.speed;
+
+        d.x += d.direction * speed * delta / 1000;
+
+        // 화면 바깥으로 나간 공룡은 반대 방향으로 이동
+        if (d.x < -150) d.direction = -1;
+        if (d.x > W + 150) d.direction = 1;
+
+        // 공룡이 가까워질수록 커짐
+        d.size += delta * 0.000025 * setting.speed;
+
+        // 육식 공룡이 가까워지면 체력 감소
+        if (d.species.type === "carn" && d.size > 1.12) {
+            health -= delta * 0.012 * setting.speed;
+        }
+
+        // 초식 공룡은 플레이어를 공격하지 않음
+        if (d.species.type === "herb" && d.size > 1.65) {
+            d.size = 0.9;
+        }
+    });
+
+    dinos = dinos.filter(d => d.alive || d.size < 3);
+
+    if (health <= 0) {
+        health = 0;
+        endGame();
+    }
+}
+
+function render() {
+    drawBackground();
+    drawDinos();
+    drawBlaster();
     drawCrosshair();
-  }
 }
 
-// 게임 반복 실행
-function gameLoop(timestamp) {
-  const delta = Math.min((timestamp - lastTime) / 1000, 0.05);
-  lastTime = timestamp;
+function loop(now) {
+    if (!gameRunning) return;
 
-  update(delta);
-  draw(delta);
+    const delta = Math.min(50, now - lastFrame);
+    lastFrame = now;
 
-  requestAnimationFrame(gameLoop);
+    update(delta, now);
+    render();
+    updateHUD();
+
+    if (gameRunning) {
+        animationId = requestAnimationFrame(loop);
+    }
 }
 
-// 게임 시작
 function startGame() {
-  score = 0;
-  hits = 0;
-  ammo = maxAmmo;
+    if (animationId) cancelAnimationFrame(animationId);
 
-  dinosaurs = [];
-  explorers = [];
-  particles = [];
+    dinos = [];
+    score = 0;
+    health = 100;
+    ammo = 8;
+    shots = 0;
+    hits = 0;
+    reloadUntil = 0;
 
-  spawnTimer = 0;
-  playing = true;
-  reloading = false;
+    currentMap = document.getElementById("mapChoice").value;
+    currentDifficulty = document.getElementById("difficulty").value;
 
-  reloadMessage.textContent = "";
-  message.textContent = "공룡을 조준하고 클릭하세요!";
+    startTime = Date.now();
+    lastSpawn = 0;
+    lastFrame = performance.now();
 
-  spawnExplorer();
-  updateStatus();
+    gameRunning = true;
 
-  document.getElementById("start").textContent =
-    "게임 다시 시작";
+    document.getElementById("gameOver").style.display = "none";
+    document.getElementById("message").textContent =
+        "공룡을 조준하고 클릭하세요! R 키: 재장전";
+
+    updateHUD();
+    render();
+
+    animationId = requestAnimationFrame(loop);
 }
 
-// 마우스 조준
-canvas.addEventListener("mousemove", event => {
-  const rect = canvas.getBoundingClientRect();
+canvas.addEventListener("mousemove", e => {
+    const rect = canvas.getBoundingClientRect();
 
-  mouse.x = (event.clientX - rect.left) *
-    (WIDTH / rect.width);
-
-  mouse.y = (event.clientY - rect.top) *
-    (HEIGHT / rect.height);
+    mouse.x = (e.clientX - rect.left) * W / rect.width;
+    mouse.y = (e.clientY - rect.top) * H / rect.height;
 });
 
-// 클릭 발사
 canvas.addEventListener("click", shoot);
 
-// R키 재장전
-document.addEventListener("keydown", event => {
-  if (event.key.toLowerCase() === "r") {
-    reload();
-  }
+window.addEventListener("keydown", e => {
+    if (e.key.toLowerCase() === "r") reload();
 });
 
-// 시작 버튼
-document.getElementById("start")
-  .addEventListener("click", startGame);
-
-// 첫 화면
-draw(0);
-updateStatus();
-requestAnimationFrame(gameLoop);
-
+render();
 </script>
+
 </body>
 </html>
