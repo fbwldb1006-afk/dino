@@ -1,18 +1,23 @@
+
 import streamlit as st
 import streamlit.components.v1 as components
 from pathlib import Path
 
 st.set_page_config(
-    page_title="공룡 사냥 게임",
+    page_title="Dinosaur Hunter",
+    page_icon="🦖",
     layout="wide"
 )
 
-st.title("🦖 공룡 사냥 게임")
+game_file = Path(__file__).parent / "index.html"
 
-html_code = Path("index.html").read_text(encoding="utf-8")
+if not game_file.exists():
+    st.error("index.html 파일을 찾을 수 없습니다.")
+else:
+    html_code = game_file.read_text(encoding="utf-8")
 
-components.html(
-    html_code,
-    height=650,
-    scrolling=False
-)
+    components.html(
+        html_code,
+        height=850,
+        scrolling=False
+    )
